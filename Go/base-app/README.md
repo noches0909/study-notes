@@ -420,3 +420,76 @@ fs.OpenFile("index.txt", fs.O_RDWR | fs.O_CREATE | fs.O_APPEND, 0o777)
 ```
 
 > 关于权限：0o是八进制，777分别是文件的所有者、用户组、其他人的权限，7=4 2 1，4可读r、2可写w、1可执行x
+
+#### JSON序列化 & 反序列化
+
+标准的JSON文件格式不能写注释，key必须用双引号包裹，语法有点像前端js
+
+- json序列化：`json.Marshal()`
+- json反序列化：`json.Unmarshal()`
+
+### 自定义类型
+
+type的第二种用法,类型安全
+
+#### 反射
+
+```go
+type age Age = int
+var age Age = 99
+t := reflect.TypeOf(age) // int
+// t.Name() = Age
+// t.Kind() = int  
+
+// 判断的时候要通过reflect
+if t.Kind() == reflect.Int {
+	fmt.Println("1111")
+}
+
+val := reflect.ValueOf(&age).Elm()
+// 是否运行修改 是否是有效值
+if val.CanSet() && val.IsValid() && val.Kind() == reflect.Int {
+	val.SetInt(10086)
+}
+
+// val 的类型是 reflect.Value
+// age 的类型是 Age
+```
+
+## Go 架构
+
+初始化项目/模块: `go mod init [模块的名称]`
+
+模块的名称 需要遵循公开/私有的规范，比如github.com/用户名称/仓库名称
+
+go官方包网站：pkg.go.dev
+
+依赖治理：go mod tidy
+
+目录： 
+- cmd：可执行入口，比如cli，比如对外的api/server
+- internal：仅被内部模块导入
+- pkg：可被外部模块导入
+
+### Http模块
+
+http包是go内置的：
+- http.NewServeMux()： 创建多路路由复用器，路由实例独立不会被污染
+- http.HandleFunc()：创建的路由是公开的，可能被污染
+
+```go
+mu.HandleFunc("GET /user/list", func(w http.ResponseWriter, r *http.Request) {
+	// w Response  返回资源
+	// r Request 读取资源
+	w.Writer([]byte("123"))
+})
+
+server := http.Server {
+	Addr: ":8080",
+	Handler: mu
+}
+
+server.ListenAndServe() // 启动服务
+```
+
+### Gin 框架
