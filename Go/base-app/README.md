@@ -432,28 +432,39 @@ fs.OpenFile("index.txt", fs.O_RDWR | fs.O_CREATE | fs.O_APPEND, 0o777)
 
 type的第二种用法,类型安全
 
+```go
+type Age int        // 定义一个新类型，和 int 底层相同但不是同一个类型
+type Age = int      // 类型别名，完全等价于 int，仅是换个名字
+```
+
+> 新类型（`type Age int`）不能被当作 `int` 直接使用，需要显式转换 `int(age)`，所以更“类型安全”；
+> 别名（`type Age = int`）则和 `int` 完全相同，没有任何限制。
+
 #### 反射
 
 ```go
-type age Age = int
-var age Age = 99
-t := reflect.TypeOf(age) // int
-// t.Name() = Age
-// t.Kind() = int  
+type Age int
 
-// 判断的时候要通过reflect
+var age Age = 99
+
+t := reflect.TypeOf(age)
+// t.Name() = "Age"   （别名的话这里是 "int"）
+// t.Kind() = reflect.Int
+
+// 类型判断用 Kind（或类型断言），不能直接和 int 比较
 if t.Kind() == reflect.Int {
 	fmt.Println("1111")
 }
 
-val := reflect.ValueOf(&age).Elm()
-// 是否运行修改 是否是有效值
-if val.CanSet() && val.IsValid() && val.Kind() == reflect.Int {
+// 要修改原值，必须传指针再 Elem()
+val := reflect.ValueOf(&age).Elem()
+// 是否可修改、是否是有效值
+if val.IsValid() && val.CanSet() && val.Kind() == reflect.Int {
 	val.SetInt(10086)
 }
 
 // val 的类型是 reflect.Value
-// age 的类型是 Age
+// age 的类型是 Age，值已被修改为 10086
 ```
 
 ## Go 架构
@@ -478,15 +489,17 @@ http包是go内置的：
 - http.HandleFunc()：创建的路由是公开的，可能被污染
 
 ```go
-mu.HandleFunc("GET /user/list", func(w http.ResponseWriter, r *http.Request) {
-	// w Response  返回资源
-	// r Request 读取资源
-	w.Writer([]byte("123"))
+mux := http.NewServeMux()
+
+mux.HandleFunc("GET /user/list", func(w http.ResponseWriter, r *http.Request) {
+	// w ResponseWriter  写响应
+	// r Request 读请求
+	w.Write([]byte("123"))
 })
 
-server := http.Server {
-	Addr: ":8080",
-	Handler: mu
+server := &http.Server{
+	Addr:    ":8080",
+	Handler: mux,
 }
 
 server.ListenAndServe() // 启动服务
